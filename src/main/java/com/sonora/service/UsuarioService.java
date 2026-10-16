@@ -1,0 +1,28 @@
+package com.sonora.service;
+
+import com.sonora.model.Usuario;
+import com.sonora.repository.UsuarioRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class UsuarioService {
+
+    private final UsuarioRepository usuarioRepository;
+
+    public Usuario cadastrar(Usuario usuario) {
+        if (usuarioRepository.existsByEmail(usuario.getEmail())) {
+            throw new IllegalStateException("Email ja cadastrado");
+        }
+        return usuarioRepository.save(usuario);
+    }
+
+    public Usuario autenticar(String email, String senha) {
+        Usuario usuario = usuarioRepository.findByEmail(email).orElseThrow();
+        if (!usuario.getSenha().equals(senha)) {
+            throw new IllegalStateException("Senha incorreta");
+        }
+        return usuario;
+    }
+}
