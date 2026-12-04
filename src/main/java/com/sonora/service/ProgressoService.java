@@ -1,5 +1,6 @@
 package com.sonora.service;
 
+import com.sonora.exception.RecursoNaoEncontradoException;
 import com.sonora.model.EstadoProgresso;
 import com.sonora.model.Musica;
 import com.sonora.model.Progresso;
@@ -25,14 +26,19 @@ public class ProgressoService {
         Progresso progresso = progressoRepository.findByMusicaIdAndUsuarioId(musicaId, usuarioId)
                 .orElseGet(Progresso::new);
         progresso.setMusicaId(musicaId);
-        progresso.setUsuario(usuarioRepository.findById(usuarioId).orElseThrow());
-        progresso.setAreaDeTrabalho(areaDeTrabalhoRepository.findById(musica.getAreaDeTrabalhoId()).orElseThrow());
+        progresso.setUsuario(usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario nao encontrado: " + usuarioId)));
+        progresso.setAreaDeTrabalho(areaDeTrabalhoRepository.findById(musica.getAreaDeTrabalhoId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Area de trabalho nao encontrada: " + musica.getAreaDeTrabalhoId())));
         progresso.setEstado(estado);
         return progressoRepository.save(progresso);
     }
 
     public Progresso buscar(String musicaId, Long usuarioId) {
-        return progressoRepository.findByMusicaIdAndUsuarioId(musicaId, usuarioId).orElseThrow();
+        return progressoRepository.findByMusicaIdAndUsuarioId(musicaId, usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Progresso nao encontrado para a musica " + musicaId + " e o usuario " + usuarioId));
     }
 
     public List<Progresso> listarDaMusica(String musicaId) {
