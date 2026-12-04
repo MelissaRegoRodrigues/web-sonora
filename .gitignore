@@ -33,3 +33,7 @@ build/
 .vscode/
 
 uploads/
+
+# Postman workspace data
+.postman/
+postman/
