@@ -21,27 +21,29 @@ public class ProgressoService {
     private final MusicaService musicaService;
 
     public Progresso atualizar(String musicaId, Long usuarioId, EstadoProgresso estado) {
-        Musica musica = musicaService.buscar(musicaId);
+        Musica musica = musicaService.buscarComAcesso(musicaId, usuarioId);
 
         Progresso progresso = progressoRepository.findByMusicaIdAndUsuarioId(musicaId, usuarioId)
                 .orElseGet(Progresso::new);
         progresso.setMusicaId(musicaId);
         progresso.setUsuario(usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario nao encontrado: " + usuarioId)));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado: " + usuarioId)));
         progresso.setAreaDeTrabalho(areaDeTrabalhoRepository.findById(musica.getAreaDeTrabalhoId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Area de trabalho nao encontrada: " + musica.getAreaDeTrabalhoId())));
+                        "Área de trabalho não encontrada: " + musica.getAreaDeTrabalhoId())));
         progresso.setEstado(estado);
         return progressoRepository.save(progresso);
     }
 
     public Progresso buscar(String musicaId, Long usuarioId) {
+        musicaService.buscarComAcesso(musicaId, usuarioId);
         return progressoRepository.findByMusicaIdAndUsuarioId(musicaId, usuarioId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Progresso nao encontrado para a musica " + musicaId + " e o usuario " + usuarioId));
+                        "Progresso não encontrado para a música " + musicaId));
     }
 
-    public List<Progresso> listarDaMusica(String musicaId) {
+    public List<Progresso> listarDaMusica(String musicaId, Long usuarioId) {
+        musicaService.buscarComAcesso(musicaId, usuarioId);
         return progressoRepository.findByMusicaId(musicaId);
     }
 }

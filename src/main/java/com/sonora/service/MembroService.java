@@ -16,14 +16,34 @@ public class MembroService {
 
     private final MembroRepository membroRepository;
 
-    public List<Membro> listar(Long areaId) {
+    public List<Membro> listar(Long areaId, Long solicitanteId) {
+        exigirMembro(areaId, solicitanteId);
         return membroRepository.findByAreaDeTrabalhoId(areaId);
     }
 
+    /** Busca um membro que deve existir (404 se não existir). */
     public Membro buscar(Long areaId, Long usuarioId) {
         return membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(areaId, usuarioId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Usuario " + usuarioId + " nao e membro da area de trabalho " + areaId));
+                        "Usuário " + usuarioId + " não é membro da área de trabalho " + areaId));
+    }
+
+    /** Garante que o usuário autenticado faz parte da área (403 se não fizer). */
+    public Membro exigirMembro(Long areaId, Long usuarioId) {
+        return membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(areaId, usuarioId)
+                .orElseThrow(() -> new AcessoNegadoException("Você não faz parte desta área de trabalho"));
+    }
+
+    public Membro exigirAdministrador(Long areaId, Long usuarioId) {
+        Membro membro = exigirMembro(areaId, usuarioId);
+        if (membro.getPapel() != Papel.ADMINISTRADOR) {
+            throw new AcessoNegadoException("Apenas administradores podem executar esta ação");
+        }
+        return membro;
+    }
+
+    public boolean ehAdministrador(Long areaId, Long usuarioId) {
+        return exigirMembro(areaId, usuarioId).getPapel() == Papel.ADMINISTRADOR;
     }
 
     public Membro alterarPapel(Long areaId, Long usuarioId, Papel novoPapel, Long solicitanteId) {
@@ -33,7 +53,7 @@ public class MembroService {
         boolean perdendoAdmin = membro.getPapel() == Papel.ADMINISTRADOR && novoPapel == Papel.INTEGRANTE;
         boolean unicoAdmin = membroRepository.countByAreaDeTrabalhoIdAndPapel(areaId, Papel.ADMINISTRADOR) == 1;
         if (perdendoAdmin && unicoAdmin) {
-            throw new ConflitoException("A area de trabalho precisa de pelo menos um administrador");
+            throw new ConflitoException("A área de trabalho precisa de pelo menos um administrador");
         }
 
         membro.setPapel(novoPapel);
@@ -43,22 +63,8 @@ public class MembroService {
     public void remover(Long areaId, Long usuarioId, Long solicitanteId) {
         exigirAdministrador(areaId, solicitanteId);
         if (usuarioId.equals(solicitanteId)) {
-            throw new ConflitoException("O administrador nao pode remover a si mesmo");
+            throw new ConflitoException("O administrador não pode remover a si mesmo");
         }
-        Membro membro = buscar(areaId, usuarioId);
-        membroRepository.delete(membro);
-    }
-
-    public boolean ehAdministrador(Long areaId, Long usuarioId) {
-        Membro membro = buscar(areaId, usuarioId);
-        return membro.getPapel() == Papel.ADMINISTRADOR;
-    }
-
-    private void exigirAdministrador(Long areaId, Long usuarioId) {
-        Membro membro = membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(areaId, usuarioId)
-                .orElseThrow(() -> new AcessoNegadoException("Usuario nao faz parte da area de trabalho"));
-        if (membro.getPapel() != Papel.ADMINISTRADOR) {
-            throw new AcessoNegadoException("Apenas administradores podem executar esta acao");
-        }
+        membroRepository.delete(buscar(areaId, usuarioId));
     }
 }
