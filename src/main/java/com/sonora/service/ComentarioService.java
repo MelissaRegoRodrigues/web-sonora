@@ -1,5 +1,6 @@
 package com.sonora.service;
 
+import com.sonora.dto.ComentarioRequest;
 import com.sonora.exception.AcessoNegadoException;
 import com.sonora.exception.RecursoNaoEncontradoException;
 import com.sonora.model.Comentario;
@@ -19,27 +20,32 @@ public class ComentarioService {
     private final MusicaService musicaService;
     private final VersaoService versaoService;
 
-    public Musica adicionar(String musicaId, String versaoId, Long autorId, Comentario comentario) {
-        Musica musica = musicaService.buscar(musicaId);
+    /** O autor é sempre o usuário autenticado, nunca um id enviado pelo cliente. */
+    public Musica adicionar(String musicaId, String versaoId, Long autorId, ComentarioRequest dados) {
+        Musica musica = musicaService.buscarComAcesso(musicaId, autorId);
         Versao versao = versaoService.buscar(musica, versaoId);
+        Comentario comentario = new Comentario();
         comentario.setId(UUID.randomUUID().toString());
         comentario.setAutorId(autorId);
+        comentario.setTexto(dados.texto().trim());
+        comentario.setMomentoEmSegundos(dados.momentoEmSegundos());
         comentario.setDataCriacao(LocalDateTime.now());
         versao.getComentarios().add(comentario);
         return musicaRepository.save(musica);
     }
 
-    public Musica editar(String musicaId, String versaoId, String comentarioId, Long autorId, Comentario dados) {
-        Musica musica = musicaService.buscar(musicaId);
+    public Musica editar(String musicaId, String versaoId, String comentarioId, Long autorId,
+                         ComentarioRequest dados) {
+        Musica musica = musicaService.buscarComAcesso(musicaId, autorId);
         Versao versao = versaoService.buscar(musica, versaoId);
         Comentario comentario = buscarDoAutor(versao, comentarioId, autorId);
-        comentario.setTexto(dados.getTexto());
-        comentario.setMomentoEmSegundos(dados.getMomentoEmSegundos());
+        comentario.setTexto(dados.texto().trim());
+        comentario.setMomentoEmSegundos(dados.momentoEmSegundos());
         return musicaRepository.save(musica);
     }
 
     public Musica remover(String musicaId, String versaoId, String comentarioId, Long autorId) {
-        Musica musica = musicaService.buscar(musicaId);
+        Musica musica = musicaService.buscarComAcesso(musicaId, autorId);
         Versao versao = versaoService.buscar(musica, versaoId);
         Comentario comentario = buscarDoAutor(versao, comentarioId, autorId);
         versao.getComentarios().remove(comentario);
@@ -51,9 +57,9 @@ public class ComentarioService {
                 .stream()
                 .filter(c -> c.getId().equals(comentarioId))
                 .findFirst()
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Comentario nao encontrado: " + comentarioId));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Comentário não encontrado: " + comentarioId));
         if (!comentario.getAutorId().equals(autorId)) {
-            throw new AcessoNegadoException("Apenas o autor pode alterar o comentario");
+            throw new AcessoNegadoException("Apenas o autor pode alterar o comentário");
         }
         return comentario;
     }

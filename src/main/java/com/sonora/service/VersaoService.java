@@ -26,16 +26,18 @@ public class VersaoService {
     private final MusicaRepository musicaRepository;
     private final MusicaService musicaService;
 
-    public Musica adicionar(String musicaId, MultipartFile arquivo) throws IOException {
-        Musica musica = musicaService.buscar(musicaId);
+    public Musica adicionar(String musicaId, Long usuarioId, MultipartFile arquivo) throws IOException {
+        Musica musica = musicaService.buscarComAcesso(musicaId, usuarioId);
 
-        if (musica.getVersoes().size() >= MAXIMO_VERSOES) {
-            throw new ConflitoException("A musica ja possui o maximo de " + MAXIMO_VERSOES + " versoes");
+        if (arquivo == null || arquivo.isEmpty()) {
+            throw new RequisicaoInvalidaException("Selecione um arquivo MP3 para enviar");
         }
-
         String nomeOriginal = arquivo.getOriginalFilename();
         if (nomeOriginal == null || !nomeOriginal.toLowerCase().endsWith(".mp3")) {
-            throw new RequisicaoInvalidaException("Apenas arquivos MP3 sao aceitos");
+            throw new RequisicaoInvalidaException("Apenas arquivos MP3 são aceitos");
+        }
+        if (musica.getVersoes().size() >= MAXIMO_VERSOES) {
+            throw new ConflitoException("A música já possui o máximo de " + MAXIMO_VERSOES + " versões");
         }
 
         Files.createDirectories(PASTA_UPLOADS);
@@ -52,8 +54,8 @@ public class VersaoService {
         return musicaRepository.save(musica);
     }
 
-    public Musica remover(String musicaId, String versaoId) throws IOException {
-        Musica musica = musicaService.buscar(musicaId);
+    public Musica remover(String musicaId, String versaoId, Long usuarioId) throws IOException {
+        Musica musica = musicaService.buscarComAcesso(musicaId, usuarioId);
         Versao versao = buscar(musica, versaoId);
         Files.deleteIfExists(Paths.get(versao.getCaminhoArquivo()));
         musica.getVersoes().remove(versao);
@@ -65,6 +67,6 @@ public class VersaoService {
                 .stream()
                 .filter(v -> v.getId().equals(versaoId))
                 .findFirst()
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Versao nao encontrada: " + versaoId));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Versão não encontrada: " + versaoId));
     }
 }

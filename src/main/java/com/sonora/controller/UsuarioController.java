@@ -1,8 +1,13 @@
 package com.sonora.controller;
 
+import com.sonora.dto.CadastroRequest;
+import com.sonora.dto.UsuarioResponse;
 import com.sonora.model.Usuario;
 import com.sonora.service.UsuarioService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,12 +21,9 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @PostMapping
-    public Usuario cadastrar(@RequestBody Usuario usuario) {
-        return usuarioService.cadastrar(usuario);
-    }
-
-    @PostMapping("/login")
-    public Usuario autenticar(@RequestBody Usuario usuario) {
-        return usuarioService.autenticar(usuario.getEmail(), usuario.getSenha());
+    public ResponseEntity<UsuarioResponse> cadastrar(@RequestBody @Valid CadastroRequest dados) {
+        Usuario usuario = usuarioService.cadastrar(dados);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new UsuarioResponse(usuario.getId(), usuario.getEmail()));
     }
 }
