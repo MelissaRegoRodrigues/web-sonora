@@ -1,5 +1,6 @@
 package com.sonora.service;
 
+import com.sonora.exception.RecursoNaoEncontradoException;
 import com.sonora.model.Colecao;
 import com.sonora.repository.ColecaoRepository;
 import java.util.List;
@@ -23,7 +24,8 @@ public class ColecaoService {
     }
 
     public Colecao buscar(String id) {
-        return colecaoRepository.findById(id).orElseThrow();
+        return colecaoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Colecao nao encontrada: " + id));
     }
 
     public Colecao renomear(String id, String titulo) {
@@ -47,6 +49,7 @@ public class ColecaoService {
     }
 
     public void excluir(String id) {
+        buscar(id);
         colecaoRepository.deleteById(id);
     }
 }
