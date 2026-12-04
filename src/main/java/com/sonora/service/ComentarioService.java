@@ -1,5 +1,7 @@
 package com.sonora.service;
 
+import com.sonora.exception.AcessoNegadoException;
+import com.sonora.exception.RecursoNaoEncontradoException;
 import com.sonora.model.Comentario;
 import com.sonora.model.Musica;
 import com.sonora.model.Versao;
@@ -49,9 +51,9 @@ public class ComentarioService {
                 .stream()
                 .filter(c -> c.getId().equals(comentarioId))
                 .findFirst()
-                .orElseThrow();
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Comentario nao encontrado: " + comentarioId));
         if (!comentario.getAutorId().equals(autorId)) {
-            throw new IllegalStateException("Apenas o autor pode alterar o comentario");
+            throw new AcessoNegadoException("Apenas o autor pode alterar o comentario");
         }
         return comentario;
     }

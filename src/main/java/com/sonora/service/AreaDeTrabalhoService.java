@@ -1,5 +1,9 @@
 package com.sonora.service;
 
+import com.sonora.exception.AcessoNegadoException;
+import com.sonora.exception.ConflitoException;
+import com.sonora.exception.RecursoNaoEncontradoException;
+import com.sonora.exception.RequisicaoInvalidaException;
 import com.sonora.model.AreaDeTrabalho;
 import com.sonora.model.Membro;
 import com.sonora.model.Papel;
@@ -29,7 +33,7 @@ public class AreaDeTrabalhoService {
 
     @Transactional
     public AreaDeTrabalho criar(AreaDeTrabalho area, Long usuarioId) {
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElseThrow();
+        Usuario usuario = buscarUsuario(usuarioId);
         area.setProprietario(usuario);
         area.setCodigoAcesso(gerarCodigo());
         AreaDeTrabalho salva = areaDeTrabalhoRepository.save(area);
@@ -51,15 +55,17 @@ public class AreaDeTrabalhoService {
     }
 
     public AreaDeTrabalho buscar(Long id) {
-        return areaDeTrabalhoRepository.findById(id).orElseThrow();
+        return areaDeTrabalhoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Area de trabalho nao encontrada: " + id));
     }
 
     public Membro entrar(String codigoAcesso, Long usuarioId) {
-        AreaDeTrabalho area = areaDeTrabalhoRepository.findByCodigoAcesso(codigoAcesso).orElseThrow();
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElseThrow();
+        AreaDeTrabalho area = areaDeTrabalhoRepository.findByCodigoAcesso(codigoAcesso)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Nenhuma area de trabalho com esse codigo de acesso"));
+        Usuario usuario = buscarUsuario(usuarioId);
 
         if (membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(area.getId(), usuarioId).isPresent()) {
-            throw new IllegalStateException("Usuario ja participa da area de trabalho");
+            throw new ConflitoException("Usuario ja participa da area de trabalho");
         }
 
         Membro membro = new Membro();
@@ -88,10 +94,10 @@ public class AreaDeTrabalhoService {
     public void excluir(Long id, Long usuarioId, boolean confirmado) {
         AreaDeTrabalho area = buscar(id);
         if (!confirmado) {
-            throw new IllegalStateException("Exclusao precisa de confirmacao explicita");
+            throw new RequisicaoInvalidaException("Exclusao precisa de confirmacao explicita");
         }
         if (!area.getProprietario().getId().equals(usuarioId)) {
-            throw new IllegalStateException("Apenas o proprietario pode excluir a area de trabalho");
+            throw new AcessoNegadoException("Apenas o proprietario pode excluir a area de trabalho");
         }
 
         progressoRepository.deleteByAreaDeTrabalhoId(id);
@@ -102,10 +108,16 @@ public class AreaDeTrabalhoService {
     }
 
     private void exigirAdministrador(Long areaId, Long usuarioId) {
-        Membro membro = membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(areaId, usuarioId).orElseThrow();
+        Membro membro = membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(areaId, usuarioId)
+                .orElseThrow(() -> new AcessoNegadoException("Usuario nao faz parte da area de trabalho"));
         if (membro.getPapel() != Papel.ADMINISTRADOR) {
-            throw new IllegalStateException("Apenas administradores podem executar esta acao");
+            throw new AcessoNegadoException("Apenas administradores podem executar esta acao");
         }
+    }
+
+    private Usuario buscarUsuario(Long usuarioId) {
+        return usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario nao encontrado: " + usuarioId));
     }
 
     private String gerarCodigo() {

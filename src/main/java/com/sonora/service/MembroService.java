@@ -1,5 +1,8 @@
 package com.sonora.service;
 
+import com.sonora.exception.AcessoNegadoException;
+import com.sonora.exception.ConflitoException;
+import com.sonora.exception.RecursoNaoEncontradoException;
 import com.sonora.model.Membro;
 import com.sonora.model.Papel;
 import com.sonora.repository.MembroRepository;
@@ -18,7 +21,9 @@ public class MembroService {
     }
 
     public Membro buscar(Long areaId, Long usuarioId) {
-        return membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(areaId, usuarioId).orElseThrow();
+        return membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(areaId, usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Usuario " + usuarioId + " nao e membro da area de trabalho " + areaId));
     }
 
     public Membro alterarPapel(Long areaId, Long usuarioId, Papel novoPapel, Long solicitanteId) {
@@ -28,7 +33,7 @@ public class MembroService {
         boolean perdendoAdmin = membro.getPapel() == Papel.ADMINISTRADOR && novoPapel == Papel.INTEGRANTE;
         boolean unicoAdmin = membroRepository.countByAreaDeTrabalhoIdAndPapel(areaId, Papel.ADMINISTRADOR) == 1;
         if (perdendoAdmin && unicoAdmin) {
-            throw new IllegalStateException("A area de trabalho precisa de pelo menos um administrador");
+            throw new ConflitoException("A area de trabalho precisa de pelo menos um administrador");
         }
 
         membro.setPapel(novoPapel);
@@ -38,7 +43,7 @@ public class MembroService {
     public void remover(Long areaId, Long usuarioId, Long solicitanteId) {
         exigirAdministrador(areaId, solicitanteId);
         if (usuarioId.equals(solicitanteId)) {
-            throw new IllegalStateException("O administrador nao pode remover a si mesmo");
+            throw new ConflitoException("O administrador nao pode remover a si mesmo");
         }
         Membro membro = buscar(areaId, usuarioId);
         membroRepository.delete(membro);
@@ -50,8 +55,10 @@ public class MembroService {
     }
 
     private void exigirAdministrador(Long areaId, Long usuarioId) {
-        if (!ehAdministrador(areaId, usuarioId)) {
-            throw new IllegalStateException("Apenas administradores podem executar esta acao");
+        Membro membro = membroRepository.findByAreaDeTrabalhoIdAndUsuarioId(areaId, usuarioId)
+                .orElseThrow(() -> new AcessoNegadoException("Usuario nao faz parte da area de trabalho"));
+        if (membro.getPapel() != Papel.ADMINISTRADOR) {
+            throw new AcessoNegadoException("Apenas administradores podem executar esta acao");
         }
     }
 }

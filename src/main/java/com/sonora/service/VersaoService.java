@@ -1,5 +1,8 @@
 package com.sonora.service;
 
+import com.sonora.exception.ConflitoException;
+import com.sonora.exception.RecursoNaoEncontradoException;
+import com.sonora.exception.RequisicaoInvalidaException;
 import com.sonora.model.Musica;
 import com.sonora.model.Versao;
 import com.sonora.repository.MusicaRepository;
@@ -27,12 +30,12 @@ public class VersaoService {
         Musica musica = musicaService.buscar(musicaId);
 
         if (musica.getVersoes().size() >= MAXIMO_VERSOES) {
-            throw new IllegalStateException("A musica ja possui o maximo de 3 versoes");
+            throw new ConflitoException("A musica ja possui o maximo de " + MAXIMO_VERSOES + " versoes");
         }
 
         String nomeOriginal = arquivo.getOriginalFilename();
         if (nomeOriginal == null || !nomeOriginal.toLowerCase().endsWith(".mp3")) {
-            throw new IllegalArgumentException("Apenas arquivos MP3 sao aceitos");
+            throw new RequisicaoInvalidaException("Apenas arquivos MP3 sao aceitos");
         }
 
         Files.createDirectories(PASTA_UPLOADS);
@@ -62,6 +65,6 @@ public class VersaoService {
                 .stream()
                 .filter(v -> v.getId().equals(versaoId))
                 .findFirst()
-                .orElseThrow();
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Versao nao encontrada: " + versaoId));
     }
 }

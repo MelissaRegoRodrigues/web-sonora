@@ -1,5 +1,6 @@
 package com.sonora.service;
 
+import com.sonora.exception.RecursoNaoEncontradoException;
 import com.sonora.model.Cifra;
 import com.sonora.model.Musica;
 import com.sonora.repository.MusicaRepository;
@@ -27,7 +28,7 @@ public class CifraService {
                 .stream()
                 .filter(c -> c.getId().equals(cifraId))
                 .findFirst()
-                .orElseThrow();
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cifra nao encontrada: " + cifraId));
         cifra.setInstrumento(dados.getInstrumento());
         cifra.setConteudo(dados.getConteudo());
         return musicaRepository.save(musica);

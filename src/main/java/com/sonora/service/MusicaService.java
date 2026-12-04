@@ -1,5 +1,7 @@
 package com.sonora.service;
 
+import com.sonora.exception.AcessoNegadoException;
+import com.sonora.exception.RecursoNaoEncontradoException;
 import com.sonora.model.Musica;
 import com.sonora.repository.MusicaRepository;
 import com.sonora.repository.ProgressoRepository;
@@ -33,7 +35,8 @@ public class MusicaService {
     }
 
     public Musica buscar(String id) {
-        return musicaRepository.findById(id).orElseThrow();
+        return musicaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Musica nao encontrada: " + id));
     }
 
     public Musica atualizar(String id, Musica dados) {
@@ -55,7 +58,7 @@ public class MusicaService {
         boolean administrador = membroService.ehAdministrador(musica.getAreaDeTrabalhoId(), usuarioId);
         boolean autor = musica.getCadastradaPorId().equals(usuarioId);
         if (!administrador && !autor) {
-            throw new IllegalStateException("Apenas o administrador ou quem cadastrou a musica pode alterar a privacidade");
+            throw new AcessoNegadoException("Apenas o administrador ou quem cadastrou a musica pode alterar a privacidade");
         }
         musica.setPublica(publica);
         return musicaRepository.save(musica);
@@ -63,6 +66,7 @@ public class MusicaService {
 
     @Transactional
     public void remover(String id) {
+        buscar(id);
         progressoRepository.deleteByMusicaId(id);
         musicaRepository.deleteById(id);
     }
